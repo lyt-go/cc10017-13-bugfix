@@ -8,6 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.attribution import (
+    archive_owner_project,
+    registered_project_ids,
+    report_owner_project,
+)
 from app.store import store
 
 
@@ -34,6 +39,8 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
 
     if project_id:
         projects = [p for p in projects if p.get("项目编号") == project_id]
+
+    project_ids = registered_project_ids()
 
     chains: list[dict[str, Any]] = []
     for proj in projects:
@@ -75,17 +82,20 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
             ps for ps in param_stats
             if proj_id in str(ps.get("统计范围", ""))
         ]
-        chain["reports"] = [r for r in reports
-                            if proj_id in str(r.get("报告编号", ""))
-                            or r.get("所属项目") == proj_id]
+        # 报告归属以登记表「所属项目」为准：旧编号里含其他项目号时不再串项目收录。
+        chain["reports"] = [
+            r for r in reports
+            if report_owner_project(r, project_ids) == proj_id
+        ]
         chain["quality_checks"] = [
             qc for qc in quality
             if proj_id in str(qc.get("审查对象", ""))
         ]
         chain["equipment_calibs"] = equipment
+        # 归档核对单沿用报告归属：引用报告的归档记录随报告的实际所属项目归集。
         chain["archives"] = [
             da for da in archives
-            if proj_id in str(da.get("归档对象", ""))
+            if archive_owner_project(da, project_ids) == proj_id
         ]
         chains.append(chain)
 
@@ -94,6 +104,15 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
         "total_projects": len(chains),
         "modules_linked": 18,
         "dataflow_description": "project_register → borehole_record → stratum_layer → soil_sample → lab_test → bearing_capacity → survey_report → quality_check → data_archive",
+        # 旧报告只有编号、缺少可确认所属项目时，仍可从原编号与历史归档记录查到。
+        "unattributed_reports": [
+            r for r in reports
+            if report_owner_project(r, project_ids) is None
+        ],
+        "unattributed_archives": [
+            da for da in archives
+            if archive_owner_project(da, project_ids) is None
+        ],
     }
 
 

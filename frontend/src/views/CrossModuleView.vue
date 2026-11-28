@@ -242,6 +242,43 @@
       </details>
     </div>
 
+    <div v-if="unattributedReports.length || unattributedArchives.length" class="chain-block unattributed-block">
+      <h3 class="chain-title">未确认归属的历史记录</h3>
+      <p class="chain-desc">以下旧报告只有编号、缺少可确认的所属项目，不进入任何项目的勘察链；原编号与历史归档记录仍可在此核对。</p>
+
+      <details class="detail-section" v-if="unattributedReports.length" open>
+        <summary>旧报告（{{ unattributedReports.length }}份）</summary>
+        <table class="mini-table">
+          <thead><tr><th>报告编号</th><th>章节</th><th>编写人</th><th>状态</th><th>备注</th></tr></thead>
+          <tbody>
+            <tr v-for="r in unattributedReports" :key="r.id">
+              <td>{{ r['报告编号'] }}</td>
+              <td>{{ r['报告章节'] }}</td>
+              <td>{{ r['编写人'] }}</td>
+              <td>{{ r.status }}</td>
+              <td>{{ r['备注说明'] }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details class="detail-section" v-if="unattributedArchives.length" open>
+        <summary>历史归档记录（{{ unattributedArchives.length }}项）</summary>
+        <table class="mini-table">
+          <thead><tr><th>归档对象</th><th>类型</th><th>归档日期</th><th>状态</th><th>备注</th></tr></thead>
+          <tbody>
+            <tr v-for="da in unattributedArchives" :key="da.id">
+              <td>{{ da['归档对象'] }}</td>
+              <td>{{ da['归档类型'] }}</td>
+              <td>{{ da['归档日期'] }}</td>
+              <td>{{ da.status }}</td>
+              <td>{{ da['备注说明'] }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+
     <div v-if="chains.length === 0 && !loading && !errorMsg" class="empty-state">
       暂无跨模块数据流数据
     </div>
@@ -257,9 +294,13 @@ type ChainData = {
   total_projects: number
   modules_linked: number
   dataflow_description: string
+  unattributed_reports?: any[]
+  unattributed_archives?: any[]
 }
 
 const chains = ref<any[]>([])
+const unattributedReports = ref<any[]>([])
+const unattributedArchives = ref<any[]>([])
 const loading = ref(true)
 const errorMsg = ref('')
 
@@ -267,6 +308,8 @@ onMounted(async () => {
   try {
     const result = await fetchJson<ChainData>('/api/cross-module/chain')
     chains.value = result.chains
+    unattributedReports.value = result.unattributed_reports ?? []
+    unattributedArchives.value = result.unattributed_archives ?? []
   } catch (err: any) {
     errorMsg.value = err.message || '跨模块数据加载失败'
   } finally {
@@ -313,6 +356,7 @@ onMounted(async () => {
   text-align: left;
 }
 .mini-table th { background: var(--color-surface-alt); font-weight: 600; }
+.unattributed-block { border-style: dashed; }
 .empty-state { color: var(--color-muted); text-align: center; padding: 20px 0; }
 .error-text { color: var(--color-danger); padding: 16px; }
 </style>

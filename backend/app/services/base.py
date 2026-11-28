@@ -59,6 +59,13 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
+    def register_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        """登记入口：返回（新记录, 收件回执）；回执说明本次能否入卷及受理范围。"""
+        entry, missing = self.create_entry(values)
+        if missing:
+            return None, f"缺少必填字段：{'、'.join(missing)}"
+        return entry, f"{self.ENTITY}已登记"
+
     def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
